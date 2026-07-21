@@ -1,0 +1,18 @@
+[
+  {
+    "id": "1278056466351259668",
+    "name": "LaikTsk",
+    "role": "Çevirmen",
+    "avatar": "https://cdn.discordapp.com/avatars/1278056466351259668/53bac44a4db7da1788c0d9ca859f7aee.png?size=256",
+    "desc": "Japonca / İngilizce Çevirmen",
+    "priority": 2
+  },
+  {
+    "id": "1145428840500433057",
+    "name": "kedi_345",
+    "role": "Editör",
+    "avatar": "https://cdn.discordapp.com/avatars/1145428840500433057/703db064e071f25d9d7f5bb2f8e76125.png?size=256",
+    "desc": "Balon Temizleme & Typesetting",
+    "priority": 3
+  }
+]

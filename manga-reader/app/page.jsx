@@ -38,6 +38,16 @@ export default function Home() {
             </span>
           </Link>
 
+          {/* Orta Menü / Linkler */}
+          <nav className="hidden md:flex items-center gap-6">
+            <Link href="/" className="text-xs font-semibold text-gray-300 hover:text-white transition">
+              Ana Sayfa
+            </Link>
+            <Link href="/ekip" className="text-xs font-semibold text-gray-300 hover:text-red-400 transition">
+              Ekibimiz
+            </Link>
+          </nav>
+
           <div className="flex items-center gap-3">
             {!session ? (
               <button 
@@ -48,15 +58,25 @@ export default function Home() {
               </button>
             ) : (
               <div className="flex items-center gap-3">
-                <span className="text-xs bg-[#131825] border border-gray-800 px-3 py-1.5 rounded-xl text-gray-300">
-                  {session.user.name}
-                </span>
-                <Link 
-                  href="/admin" 
-                  className="bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 px-3.5 py-1.5 rounded-xl text-xs font-bold transition"
-                >
-                  Admin Paneli
-                </Link>
+                <div className="flex items-center gap-2 bg-[#131825] border border-gray-800 px-3 py-1.5 rounded-xl">
+                  {session?.user?.image && (
+                    <img src={session.user.image} alt="Avatar" className="w-5 h-5 rounded-full" />
+                  )}
+                  <span className="text-xs text-gray-300 font-medium">
+                    {session?.user?.name || "Kullanıcı"}
+                  </span>
+                </div>
+
+                {/* Sadece admin yetkisi olan kullanıcılar bu butonu görebilir */}
+                {session?.user?.isAdmin && (
+                  <Link 
+                    href="/admin" 
+                    className="bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 px-3.5 py-1.5 rounded-xl text-xs font-bold transition"
+                  >
+                    Admin Paneli
+                  </Link>
+                )}
+
                 <button 
                   onClick={() => signOut()} 
                   className="bg-[#131825] hover:bg-gray-800 text-gray-400 hover:text-white px-3 py-1.5 rounded-xl text-xs border border-gray-800 transition"
@@ -76,7 +96,7 @@ export default function Home() {
             LaikTsk Manga Editleme Yardımcı Sitesi
           </h1>
           <p className="text-sm text-gray-400 max-w-xl">
-           LaikTsk tarafından editlediği mangaları kontrol edebilmek için yapılmıştır.
+            LaikTsk tarafından editlediği mangaları kontrol edebilmek için yapılmıştır.
           </p>
         </div>
 
@@ -99,10 +119,16 @@ export default function Home() {
                 className="group bg-[#131825] rounded-2xl overflow-hidden border border-gray-800 hover:border-red-500/50 transition-all flex flex-col shadow-xl hover:-translate-y-1.5"
               >
                 <div className="w-full h-72 bg-[#090d16] overflow-hidden">
-                  <img src={manga.coverImage} alt={manga.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                  <img 
+                    src={manga?.coverImage || manga?.image || "https://github.com/shadcn.png"} 
+                    alt={manga?.title || manga?.name || "Manga"} 
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
+                  />
                 </div>
                 <div className="p-3.5 flex items-center bg-[#131825]">
-                  <h2 className="font-semibold text-sm text-gray-200 group-hover:text-red-400 transition truncate">{manga.title}</h2>
+                  <h2 className="font-semibold text-sm text-gray-200 group-hover:text-red-400 transition truncate">
+                    {manga?.title || manga?.name || "İsimsiz Manga"}
+                  </h2>
                 </div>
               </Link>
             ))}

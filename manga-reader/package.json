@@ -1,6 +1,7 @@
 {
   "name": "manga-reader",
   "version": "0.1.0",
+  "type": "module",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,6 +10,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "discord.js": "^14.27.0",
+    "dotenv": "^17.4.2",
     "firebase": "^12.16.0",
     "next": "16.2.10",
     "next-auth": "^4.24.14",

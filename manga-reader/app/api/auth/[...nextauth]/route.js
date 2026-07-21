@@ -12,14 +12,18 @@ export const authOptions = {
     async jwt({ token, profile }) {
       if (profile) {
         token.id = profile.id;
-        token.isAdmin = profile.id === process.env.ADMIN_DISCORD_ID;
+        // Discord'daki gerçek kullanıcı adını veya global ismini token'a kaydediyoruz
+        token.name = profile.global_name || profile.username;
+        token.picture = profile.image_url || `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`;
       }
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
+      if (token) {
         session.user.id = token.id;
-        session.user.isAdmin = token.isAdmin;
+        session.user.name = token.name;
+        session.user.image = token.picture;
+        session.user.isAdmin = token.sub === process.env.ADMIN_DISCORD_ID;
       }
       return session;
     },

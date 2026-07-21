@@ -4,8 +4,10 @@ import Link from "next/link";
 import { db, storage } from "../../lib/firebase";
 import { collection, getDocs, doc, updateDoc, arrayUnion, addDoc, deleteDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { useSession } from "next-auth/react";
 
 export default function AdminPage() {
+  const { data: session, status } = useSession();
   const [mangas, setMangas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedManga, setSelectedManga] = useState(null);
@@ -24,8 +26,12 @@ export default function AdminPage() {
   const [editTitleText, setEditTitleText] = useState("");
 
   useEffect(() => {
-    fetchMangas();
-  }, []);
+    if (session?.user?.isAdmin) {
+      fetchMangas();
+    } else if (status !== "loading") {
+      setLoading(false);
+    }
+  }, [session, status]);
 
   async function fetchMangas() {
     try {
@@ -39,7 +45,7 @@ export default function AdminPage() {
     }
   }
 
-  // Bölümleri Storage'a yükle ve URL'lerini al
+  // Bölümleri Storage'a yükle ve URL'lerini al (Özel karakter/boşluk temizleme eklendi)
   const handleAddChapter = async (e) => {
     e.preventDefault();
     if (!selectedManga || !chapterNumber || imageFiles.length === 0) {
@@ -54,12 +60,27 @@ export default function AdminPage() {
       const pageUrls = [];
       for (let i = 0; i < imageFiles.length; i++) {
         const file = imageFiles[i];
-        const storageRef = ref(storage, `mangas/${selectedManga.id}/ch_${chapterNumber}/${Date.now()}_${file.name}`);
+        
+        // Türkçe karakterleri ve boşlukları temizleyerek güvenli bir dosya adı yapıyoruz
+        const safeFileName = file.name
+          .toLowerCase()
+          .replace(/ğ/g, "g")
+          .replace(/ü/g, "u")
+          .replace(/ş/g, "s")
+          .replace(/ı/g, "i")
+          .replace(/ö/g, "o")
+          .replace(/ç/g, "c")
+          .replace(/[^a-z0-9.]/g, "_");
+
+        const uniqueName = `${Date.now()}_${i}_${safeFileName}`;
+        const storageRef = ref(storage, `mangas/${selectedManga.id}/ch_${chapterNumber}/${uniqueName}`);
+        
         const snapshot = await uploadBytes(storageRef, file);
         const downloadURL = await getDownloadURL(snapshot.ref);
         pageUrls.push(downloadURL);
       }
 
+      setMessage("Veritabanına kaydediliyor...");
       const mangaRef = doc(db, "mangas", selectedManga.id);
       const newChapter = {
         chapterNumber: Number(chapterNumber),
@@ -73,15 +94,16 @@ export default function AdminPage() {
       setMessage("Bölüm ve görseller başarıyla eklendi!");
       setChapterNumber("");
       setImageFiles([]);
-      fetchMangas();
-      // Seçili mangayı güncelle
-      const updatedDoc = await getDocs(collection(db, "mangas"));
-      const current = updatedDoc.docs.find(d => d.id === selectedManga.id);
+      
+      // Listeyi ve seçili mangayı güncelle
+      await fetchMangas();
+      const querySnapshot = await getDocs(collection(db, "mangas"));
+      const current = querySnapshot.docs.find(d => d.id === selectedManga.id);
       if (current) setSelectedManga({ id: current.id, ...current.data() });
 
     } catch (error) {
       console.error("Yükleme hatası:", error);
-      setMessage("Görseller yüklenirken bir hata oluştu.");
+      setMessage("Görseller yüklenirken bir hata oluştu: " + error.message);
     } finally {
       setSubmitting(false);
     }
@@ -152,6 +174,26 @@ export default function AdminPage() {
       console.error("Bölüm silinemedi:", error);
     }
   };
+
+  // Oturum yükleniyorsa
+  if (status === "loading") {
+    return <div className="min-h-screen bg-[#07090e] text-gray-400 flex items-center justify-center font-sans">Yükleniyor...</div>;
+  }
+
+  // Eğer kullanıcı giriş yapmamışsa veya admin değilse içeriği gösterme
+  if (!session || !session.user?.isAdmin) {
+    return (
+      <div className="min-h-screen bg-[#07090e] text-gray-100 flex flex-col items-center justify-center p-6 font-sans">
+        <div className="bg-[#121824] border border-red-500/20 p-8 rounded-3xl text-center max-w-md shadow-2xl space-y-4">
+          <h1 className="text-xl font-black text-red-500">Erişim Engellendi</h1>
+          <p className="text-sm text-gray-400">Bu sayfayı görüntüleme yetkiniz bulunmamaktadır.</p>
+          <Link href="/" className="inline-block bg-gray-800 hover:bg-gray-700 text-white px-5 py-2.5 rounded-2xl text-xs font-bold transition">
+            Ana Sayfaya Dön
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#07090e] text-gray-100 flex flex-col font-sans selection:bg-red-600 selection:text-white">
